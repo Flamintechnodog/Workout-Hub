@@ -48,6 +48,21 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .top{display:flex;align-items:center;gap:12px}
 .top small{display:block;font-size:13px;color:var(--mute)}
 .top h1{font-size:34px}
+.wkstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:20px}
+.dy{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;color:inherit;font:inherit}
+.dy small{font-size:12px;color:var(--mute);line-height:16px}
+.dy .dt{position:relative;width:100%;height:56px;border-radius:8px;overflow:hidden;background:var(--surf);display:flex;align-items:center;justify-content:center}
+.dy .dt b{font:600 20px 'Barlow Condensed',sans-serif;color:var(--mute);font-variant-numeric:tabular-nums}
+.dy .dt.gym{background:var(--blue)}.dy .dt.kb{background:var(--kb)}
+.dy .dt svg{width:100%;height:100%;padding:2px 0 0}
+.dy .dt em{position:absolute;top:3px;right:3px;min-width:16px;height:16px;border-radius:8px;background:#fff;color:var(--ink);font:600 11px/16px Inter,sans-serif;font-style:normal;text-align:center}
+.dy.today .dt{box-shadow:inset 0 -3px 0 var(--gold)}
+.dy.today .dt:not(.gym):not(.kb){background:var(--card);box-shadow:inset 0 0 0 1px var(--line),inset 0 -3px 0 var(--gold)}
+.dy.today small{color:var(--ink);font-weight:600}.dy.today .dt b{color:var(--ink)}
+.dy i{width:6px;height:6px;border-radius:3px;background:transparent}.dy i.c{background:var(--gold)}
+button.dy:active .dt{transform:scale(.97)}
+.dy .dt{transition:transform .15s var(--ease)}
+.wkstrip+.week{margin-top:20px}
 .week{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;margin-top:24px}
 .week b{display:block;font:600 56px/.9 'Barlow Condensed',sans-serif;color:var(--blue);font-variant-numeric:tabular-nums}
 .week div+div b{color:var(--ink)}
@@ -306,8 +321,27 @@ function lastFor(name,exclude){
   return null;
 }
 function weekCount(){
-  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));
+  const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-6);
   return list().filter(s=>s.start>=d.getTime()).length;
+}
+function onFig(svg,g){
+  const m=g==='kb'?{'#121826':'#FFFFFF','#F26B1D':'#F2C230','#1F4FD6':'#F2C230','#A3ACB6':'#F0B48E','#8E979F':'#E89A6C','#C3CBD3':'#DE8550','#D0D7DF':'#E89A6C'}
+    :{'#121826':'#FFFFFF','#1F4FD6':'#F2C230','#F26B1D':'#F2C230','#A3ACB6':'#9DB3F0','#8E979F':'#7F98E6','#C3CBD3':'#6F8BE2','#D0D7DF':'#7F98E6'};
+  return svg.replace(/#[0-9A-Fa-f]{6}/g,c=>m[c.toUpperCase()]||c);
+}
+function weekStrip(){
+  const all=list();let h='';
+  for(let i=6;i>=0;i--){
+    const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);
+    const a=d.getTime(),b=a+864e5,day=all.filter(s=>s.start>=a&&s.start<b),s=day[0],w=s&&byId[s.wid];
+    const lab=d.toLocaleDateString(undefined,{weekday:'narrow'}),full=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
+    const cr=!!B.cre[dkey(d)];
+    const desc=full+(w?', '+w.name+(day.length>1?' and '+(day.length-1)+' more':''):', no workout')+(cr?', creatine taken':'');
+    const inner=w?`<span class="dt ${w.g}">${onFig(fig(w,0),w.g)}${day.length>1?`<em>${day.length}</em>`:''}</span>`:`<span class="dt"><b>${d.getDate()}</b></span>`;
+    h+=w?`<button class="dy${i===0?' today':''}" data-tab="hist" aria-label="${esc(desc)}"><small>${esc(lab)}</small>${inner}<i class="${cr?'c':''}"></i></button>`
+        :`<div class="dy${i===0?' today':''}" aria-label="${esc(desc)}" role="img"><small>${esc(lab)}</small>${inner}<i class="${cr?'c':''}"></i></div>`;
+  }
+  return `<div class="wkstrip">${h}</div>`;
 }
 function chips(cd){return `<div class="chips">${cd.main.map(x=>`<span class="m">${esc(x)}</span>`).join('')}${cd.also.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`}
 function legend(w){
@@ -329,12 +363,11 @@ function tabbar(){
 }
 function home(){
   const c=S.cur,all=list();
-  const wk=new Date();wk.setDate(wk.getDate()-((wk.getDay()+6)%7));
   const title={plan:'Workouts',hist:'History',body:'Body'}[S.tab];
-  let h=`<div class="top"><div><small>Week of ${esc(fmtShort(wk))}</small><h1>${title}</h1></div></div>`;
+  let h=`<div class="top"><div><small>${esc(new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'}))}</small><h1>${title}</h1></div></div>`;
   if(S.tab==='plan'){
     const wc=weekCount();
-    h+=`<div class="week"><div><b>${wc}</b><span>${wc===1?'workout':'workouts'} this week</span></div><div><b>${streak()}</b><span>day creatine streak</span></div></div><div class="stripe"></div>`;
+    h+=weekStrip()+`<div class="week"><div><b>${wc}</b><span>${wc===1?'workout':'workouts'} in the last 7 days</span></div><div><b>${streak()}</b><span>day creatine streak</span></div></div><div class="stripe"></div>`;
     const tk=B.cre[dkey()];
     h+=`<div class="cre ${creDue()?'due':''}"><div><b>${creDue()?'Creatine not taken yet':'Creatine'}</b><small>Reminder ${esc(fmtClock(B.ctime))}</small></div>${tk?`<button class="taken" data-act="cre">${IC.check} Taken ${esc(fmtClock(tk))}</button>`:`<button class="btn dark sm" data-act="cre">Mark taken</button>`}</div>`;
     if(c){const w=byId[c.wid];h+=`<div class="resume"><div><b>${esc(w.name)}</b><br><small>In progress, ${Object.keys(c.log).length} sets logged</small></div><button class="btn sm" data-act="resume">Resume</button></div>`}
@@ -346,7 +379,7 @@ function home(){
       }
     }
   }else if(S.tab==='hist'){
-    h+=`<div class="week"><div><b>${all.length}</b><span>workouts logged</span></div><div><b>${weekCount()}</b><span>this week</span></div></div><div class="stripe"></div>`;
+    h+=`<div class="week"><div><b>${all.length}</b><span>workouts logged</span></div><div><b>${weekCount()}</b><span>in the last 7 days</span></div></div><div class="stripe"></div>`;
     if(!all.length)h+=`<p class="empty">No workouts logged yet. Finish one and it shows up here.</p>`;
     for(const s of all){
       const w=byId[s.wid]||{name:s.name||'Workout',g:'kb'};
