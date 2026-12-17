@@ -192,6 +192,8 @@ textarea{width:100%;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--
 .timer small{font-size:13px;color:var(--mute);display:block}
 .timer b{font:600 44px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
 .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.inputs.one{grid-template-columns:minmax(0,1fr)}
+.timer.live{box-shadow:inset 0 -3px 0 var(--gold)}
 .inputs .box{padding:8px}
 .inputs label{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:500;color:var(--mute);height:32px;padding:0 4px;margin-bottom:4px}
 .prev{font-size:13px;color:var(--mute);margin:8px 0 0}
@@ -212,7 +214,8 @@ textarea{width:100%;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--
 .rest>div{max-width:520px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .rest b{font:600 48px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums}
 .rest small{display:block;color:#C9D1DA;font-size:13px}
-.rest .btn{background:#2B3242;color:#fff;height:48px;padding:0 16px}
+.rest .btn{background:#2B3242;color:#fff;height:48px;padding:0 14px;white-space:nowrap}
+.rest .row{flex-wrap:nowrap;flex:none}
 @keyframes up{from{transform:translateY(100%)}}
 /* done */
 .done{padding-top:48px}
@@ -428,7 +431,9 @@ function run(){
   const prevHere=here[here.length-1];
   const src=logged||prevHere||lastSet;
   const reps=src?src.reps:(timed(m[1])?'':firstNum(m[1]));
-  const wt=src&&src.wt!==''?conv(+src.wt,src.unit||S.unit,S.unit):'';
+  const lastAny=w.mode==='circuit'?Object.values(c.log).filter(x=>x.wt!=='').pop():null;
+  const ws=src&&src.wt!==''?src:lastAny;
+  const wt=ws&&ws.wt!==''?conv(+ws.wt,ws.unit||S.unit,S.unit):'';
   const unitWord=w.mode==='sets'?'Set':'Round';
   const tgt=timed(m[1])?`${esc(m[1].replace(' s','s'))} work`:`target ${esc(m[1])} reps`;
   const step=S.unit==='kg'?2.5:5;
@@ -436,8 +441,13 @@ function run(){
   h+=`<div class="prog" aria-hidden="true"><i style="transform:scaleX(${(doneN/steps.length).toFixed(3)})"></i></div>`;
   h+=`<button class="exh" data-act="form" aria-expanded="${open}" aria-controls="form"><span class="tx"><span class="num">${String(st.mi+1).padStart(2,'0')}<small>/${String(w.moves.length).padStart(2,'0')}</small></span><h2>${esc(m[0])}</h2><span class="sub">${unitWord} ${st.s} of ${c.rounds} \u00b7 ${tgt}</span><span class="ftog">${open?'Hide form':'Show form'}${IC.down}</span></span>${open?'':`<span class="tile">${cd.svg}</span>`}</button>`;
   if(open)h+=`<div class="form" id="form"><div class="figbig">${cd.svg}</div><p class="tip">${esc(cd.tip)}</p>${chips(cd)}</div>`;
-  if(c.work)h+=`<div class="card timer"><div><small>Work timer</small><b id="wt">${mmss(c.workEnd?(c.workEnd-Date.now())/1000:c.work)}</b></div><button class="btn" data-act="work">${c.workEnd?'Stop':'Start '+c.work+'s'}</button></div>`;
-  h+=`<div class="inputs"><div class="card box"><label for="in-reps">Reps</label><div class="step"><button data-bump="in-reps" data-by="-1" aria-label="One fewer rep">\u2212</button><input id="in-reps" type="number" inputmode="numeric" min="0" value="${esc(reps)}" placeholder="0"><button data-bump="in-reps" data-by="1" aria-label="One more rep">+</button></div></div>`;
+  if(c.work){const pw=c.paused&&c.paused.kind==='work',left=c.workEnd?(c.workEnd-Date.now())/1000:pw?c.paused.left/1000:c.work;
+    const inRest=c.auto&&(c.restEnd||(c.paused&&c.paused.kind==='rest'));
+    const note=c.workEnd?'Logs itself when the timer ends':pw?'Paused':inRest?'Starts after the rest':'Tap Start to run the whole circuit';
+    const btn=c.workEnd?`<button class="btn ghost" data-act="work">Pause</button>`:inRest?`<button class="btn ghost" data-act="restskip">Start now</button>`:`<button class="btn" data-act="work">${pw?'Resume':'Start'}</button>`;
+    h+=`<div class="card timer${c.workEnd?' live':''}"><div><small>Work \u00b7 ${esc(note)}</small><b id="wt">${mmss(left)}</b></div>${btn}</div>`}
+  h+=`<div class="inputs${c.work?' one':''}">`;
+  if(!c.work)h+=`<div class="card box"><label for="in-reps">Reps</label><div class="step"><button data-bump="in-reps" data-by="-1" aria-label="One fewer rep">\u2212</button><input id="in-reps" type="number" inputmode="numeric" min="0" value="${esc(reps)}" placeholder="0"><button data-bump="in-reps" data-by="1" aria-label="One more rep">+</button></div></div>`;
   h+=`<div class="card box"><label for="in-wt"><span>Weight</span>${unitSeg('run')}</label><div class="step"><button data-bump="in-wt" data-by="-${step}" aria-label="Less weight">\u2212</button><input id="in-wt" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(wt)}" placeholder="0"><button data-bump="in-wt" data-by="${step}" aria-label="More weight">+</button></div></div></div>`;
   if(last)h+=`<p class="prev">Last time, ${esc(fmtShort(last.s.start))}: <b>${last.sets.map(setTxt).join(', ')}</b></p>`;
   h+=`<div class="nav"><button class="btn ghost" data-act="prev" ${i===0?'disabled':''} aria-label="Previous set">${IC.back}</button><button class="btn trim" data-act="log">${logged?'Update and next':(i===steps.length-1?'Log and finish':'Log set')}</button><button class="btn ghost" data-act="skip" ${i===steps.length-1?'disabled':''} aria-label="Skip to next set">${IC.next}</button></div>`;
@@ -458,8 +468,9 @@ function run(){
 function done(){
   const s=sessions[S.lastDone],w=byId[s.wid];
   const n=(s.sets||[]).filter(x=>x.reps!=='').length;
-  const tot=(s.sets||[]).reduce((a,x)=>a+(+x.reps||0),0);
-  $('#app').innerHTML=`<div class="${w.g} done"><div class="kicker"><b>${w.g==='kb'?'Kettlebell':'Gym'}</b></div><h1>${esc(w.name)} done</h1><div class="nums"><div><b>${n}</b><span>sets</span></div><div><b>${tot}</b><span>reps</span></div><div><b>${Math.max(1,Math.round((s.end-s.start)/60000))}</b><span>minutes</span></div></div><div class="stripe"></div><p class="note" style="margin:0">${esc(syncMsg)}</p><div class="row" style="margin-top:24px"><button class="btn trim" data-act="hist">See history</button><button class="btn ghost" data-act="home">Done</button></div></div>`;
+  const isT=(s.sets||[]).some(x=>/s$/.test(x.reps));
+  const tot=isT?Math.round((s.sets||[]).reduce((a,x)=>a+(parseInt(x.reps)||0),0)/60):(s.sets||[]).reduce((a,x)=>a+(+x.reps||0),0);
+  $('#app').innerHTML=`<div class="${w.g} done"><div class="kicker"><b>${w.g==='kb'?'Kettlebell':'Gym'}</b></div><h1>${esc(w.name)} done</h1><div class="nums"><div><b>${n}</b><span>sets</span></div><div><b>${tot}</b><span>${isT?'min of work':'reps'}</span></div><div><b>${Math.max(1,Math.round((s.end-s.start)/60000))}</b><span>minutes</span></div></div><div class="stripe"></div><p class="note" style="margin:0">${esc(syncMsg)}</p><div class="row" style="margin-top:24px"><button class="btn trim" data-act="hist">See history</button><button class="btn ghost" data-act="home">Done</button></div></div>`;
 }
 
 /* ---------- timers ---------- */
@@ -468,18 +479,20 @@ function startTick(){
   tick=setInterval(()=>{
     const c=S.cur;if(!c){clearInterval(tick);return}
     const now=Date.now();
-    if(c.workEnd){const el=$('#wt');const left=(c.workEnd-now)/1000;if(el)el.textContent=mmss(left);if(left<=0){c.workEnd=null;buzz();render();return}}
-    if(c.restEnd){const left=(c.restEnd-now)/1000;const el=$('#rt');if(el)el.textContent=mmss(left);if(left<=0){c.restEnd=null;buzz();drawRest();saveCur()}}
+    if(c.workEnd){const el=$('#wt');const left=(c.workEnd-now)/1000;if(el)el.textContent=mmss(left);if(left<=0){const end=c.workEnd;c.workEnd=null;buzz();if(c.auto){logSet(end,c.work);return}render();return}}
+    if(c.restEnd){const left=(c.restEnd-now)/1000;const el=$('#rt');if(el)el.textContent=mmss(left);if(left<=0){const end=c.restEnd;c.restEnd=null;buzz();if(c.auto&&c.work){startWork(end);return}drawRest();saveCur()}}
     if(!c.workEnd&&!c.restEnd){clearInterval(tick);tick=null}
   },250);
 }
 function drawRest(){
   const c=S.cur,el=$('#rest');
-  if(!c||!c.restEnd||S.view!=='run'){el.hidden=true;return}
+  const pr=c&&c.paused&&c.paused.kind==='rest';
+  if(!c||!(c.restEnd||pr)||S.view!=='run'){el.hidden=true;return}
   const w=byId[c.wid],st=stepsFor(c)[c.i];
   const wasHidden=el.hidden;
   el.hidden=false;
-  el.innerHTML=`<div><div><small>Rest · next ${esc(w.moves[st.mi][0])}</small><b id="rt">${mmss((c.restEnd-Date.now())/1000)}</b></div><div class="row" style="gap:8px"><button class="btn" data-act="rest+">+15s</button><button class="btn" data-act="restskip">Skip</button></div></div>`;
+  const auto=c.auto&&c.work;
+  el.innerHTML=`<div><div><small>${pr?'Paused':'Rest'} \u00b7 next ${esc(w.moves[st.mi][0])}</small><b id="rt">${mmss(pr?c.paused.left/1000:(c.restEnd-Date.now())/1000)}</b></div><div class="row" style="gap:8px">${auto?`<button class="btn" data-act="restpause">${pr?'Resume':'Pause'}</button>`:''}${auto?'':`<button class="btn" data-act="rest+">+15s</button>`}<button class="btn" data-act="restskip">${auto?'Start now':'Skip'}</button></div></div>`;
   if(!wasHidden)el.style.animation='none';else el.style.animation='';
 }
 let actx=null;
@@ -494,19 +507,25 @@ function go(){
   S.cur={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),wid:p.wid,rounds:Math.max(1,+p.rounds||1),work:+p.work||0,rest:+p.rest||0,roundRest:+p.roundRest||0,start:Date.now(),i:0,log:{},open:[],workEnd:null,restEnd:null};
   S.view='run';render();scrollTo(0,0);
 }
-function logSet(){
+function startWork(base){const c=S.cur;c.paused=null;c.restEnd=null;c.workEnd=(base||Date.now())+c.work*1000;render();saveCur()}
+function stopFlow(c){c.workEnd=null;c.restEnd=null;c.paused=null;c.auto=false}
+function logSet(base,secs){
   const c=S.cur,steps=stepsFor(c),st=steps[c.i];
-  const reps=$('#in-reps').value,wt=$('#in-wt').value;
-  c.log[st.mi+'-'+st.s]={reps:reps===''?'0':reps,wt,unit:S.unit};
-  c.workEnd=null;
+  const wi=$('#in-wt'),wt=wi?wi.value:'';
+  let reps;
+  if(c.work){if(secs==null){const left=c.workEnd?(c.workEnd-Date.now())/1000:c.paused&&c.paused.kind==='work'?c.paused.left/1000:0;secs=Math.max(1,Math.round(c.work-left))}reps=secs+'s';c.auto=true}
+  else{reps=$('#in-reps').value;if(reps==='')reps='0'}
+  c.log[st.mi+'-'+st.s]={reps,wt,unit:S.unit};
+  c.workEnd=null;c.paused=null;base=base||Date.now();
   if(c.i>=steps.length-1){finish();return}
   const w=byId[c.wid],nxt=steps[c.i+1];
   let r=c.rest;
   if(w.mode==='circuit'&&nxt.s!==st.s)r=c.roundRest||c.rest;
   if(w.mode==='sets'&&nxt.mi!==st.mi)r=Math.min(c.rest,60);
   c.i++;
-  c.restEnd=r>0?Date.now()+r*1000:null;
-  render();scrollTo(0,0);
+  if(c.auto&&c.work&&!(r>0)){startWork(base);scrollTo(0,0);return}
+  c.restEnd=r>0?base+r*1000:null;
+  render();scrollTo(0,0);saveCur();
 }
 function finish(){
   const c=S.cur,w=byId[c.wid];
@@ -521,13 +540,13 @@ document.addEventListener('click',e=>{
   const d=b.dataset,c=S.cur;
   if(d.tab){S.tab=d.tab;render();scrollTo(0,0);return}
   if(d.unit){if(d.unit===S.unit)return;const from=S.unit;S.unit=d.unit;ls.set('wt.unit',S.unit);
-    if(d.where==='run'){const r=$('#in-reps').value,wv=$('#in-wt').value;render();$('#in-reps').value=r;$('#in-wt').value=wv===''?'':conv(+wv,from,S.unit)}
+    if(d.where==='run'){const r=$('#in-reps')?.value,wv=$('#in-wt').value;render();if(r!=null)$('#in-reps').value=r;$('#in-wt').value=wv===''?'':conv(+wv,from,S.unit)}
     else{const wv=$('#wv').value,wd=$('#wd').value;render();$('#wv').value=wv===''?'':conv(+wv,from,S.unit);$('#wd').value=wd}
     return}
   if(d.start){if(c&&c.wid!==d.start&&!d.ok){d.ok=1;b.querySelector('.last').textContent='A workout is in progress. Tap again to start this one instead';return}if(c&&c.wid===d.start){S.view='run';render();return}S.cur=null;startSetup(d.start);return}
   if(d.inc){const inp=$('#f-'+d.inc);inp.value=Math.max(0,(+inp.value||0)+(+d.by));S.setup[d.inc]=+inp.value;saveCur();return}
   if(d.bump){const inp=$('#'+d.bump);inp.value=Math.max(0,Math.round(((+inp.value||0)+(+d.by))*10)/10);return}
-  if(d.jump){c.i=+d.jump;c.workEnd=null;render();scrollTo({top:0});return}
+  if(d.jump){c.i=+d.jump;stopFlow(c);render();scrollTo({top:0});return}
   if(d.wdel){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap to confirm';return}delete B.weights[d.wdel];saveB();render();return}
   if(d.del){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='Tap again to delete';return}delete sessions[d.del];ls.set('wt.sessions',sessions);delRemote(d.del);render();return}
   switch(d.act){
@@ -541,14 +560,15 @@ document.addEventListener('click',e=>{
     case 'hist':S.view='home';S.tab='hist';render();break;
     case 'resume':S.view='run';render();break;
     case 'go':unlockAudio();go();break;
-    case 'form':{const mi=stepsFor(c)[c.i].mi,r=$('#in-reps').value,wv=$('#in-wt').value;c.open=c.open||[];c.open=c.open.includes(mi)?c.open.filter(x=>x!==mi):[...c.open,mi];render();$('#in-reps').value=r;$('#in-wt').value=wv;break}
+    case 'form':{const mi=stepsFor(c)[c.i].mi,r=$('#in-reps')?.value,wv=$('#in-wt').value;c.open=c.open||[];c.open=c.open.includes(mi)?c.open.filter(x=>x!==mi):[...c.open,mi];render();if(r!=null)$('#in-reps').value=r;$('#in-wt').value=wv;break}
     case 'log':unlockAudio();logSet();break;
-    case 'skip':if(c.i<stepsFor(c).length-1){c.i++;c.workEnd=null;c.restEnd=null;render()}break;
-    case 'prev':if(c.i>0){c.i--;c.workEnd=null;c.restEnd=null;render()}break;
+    case 'skip':if(c.i<stepsFor(c).length-1){c.i++;stopFlow(c);render()}break;
+    case 'prev':if(c.i>0){c.i--;stopFlow(c);render()}break;
     case 'finish':if(!Object.keys(c.log).length){S.cur=null;S.view='home';render();break}finish();break;
-    case 'work':unlockAudio();c.workEnd=c.workEnd?null:Date.now()+c.work*1000;c.restEnd=null;render();break;
-    case 'rest+':c.restEnd+=15000;drawRest();saveCur();break;
-    case 'restskip':c.restEnd=null;drawRest();saveCur();break;
+    case 'work':unlockAudio();{const wv=$('#in-wt')?.value;if(c.workEnd){c.paused={kind:'work',left:c.workEnd-Date.now()};c.workEnd=null}else if(c.paused&&c.paused.kind==='work'){c.workEnd=Date.now()+c.paused.left;c.paused=null;c.auto=true}else{c.auto=true;c.paused=null;c.workEnd=Date.now()+c.work*1000}c.restEnd=null;render();if(wv!=null&&$('#in-wt'))$('#in-wt').value=wv;saveCur()}break;
+    case 'restpause':if(c.restEnd){c.paused={kind:'rest',left:c.restEnd-Date.now()};c.restEnd=null}else if(c.paused&&c.paused.kind==='rest'){c.restEnd=Date.now()+c.paused.left;c.paused=null;startTick()}drawRest();render();saveCur();break;
+    case 'rest+':if(c.restEnd)c.restEnd+=15000;else if(c.paused&&c.paused.kind==='rest')c.paused.left+=15000;drawRest();saveCur();break;
+    case 'restskip':if(c.auto&&c.work){unlockAudio();startWork();break}c.restEnd=null;c.paused=null;drawRest();saveCur();break;
   }
 });
 document.addEventListener('submit',e=>{if(e.target.id!=='wform')return;e.preventDefault();const v=parseFloat($('#wv').value),k=$('#wd').value||dkey();if(!(v>0))return $('#wv').focus();B.weights[k]={v:Math.round(v*10)/10,u:S.unit};saveB();render()});
