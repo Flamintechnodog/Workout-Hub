@@ -9,7 +9,7 @@ def rep(a,b,count=1):
     assert s.count(a)==count,(a,s.count(a));s=s.replace(a,b)
 rep('<title>Workout tracker</title>','<title>Workouts</title>')
 s=re.sub(r'<meta name="claude:search"[^>]*>\n','',s)
-rep('<meta name="theme-color" content="#ffffff">','''<meta name="theme-color" content="#ffffff">
+rep('<meta name="theme-color" content="#FAFAF7">','''<meta name="theme-color" content="#FAFAF7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -19,7 +19,6 @@ rep('<meta name="theme-color" content="#ffffff">','''<meta name="theme-color" co
 <link rel="icon" type="image/png" href="icons/favicon.png">''')
 rep("syncMsg='Saved on this device'","syncMsg='Saved on this phone'",2)
 rep("async function connect(){","async function connect(){return;")
-rep('<a href="${url}" target="_blank" rel="noopener">All form cards</a>','')
 rep('</script>\n</body>',"if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));\n</script>\n</body>")
 open(os.path.join(root,'index.html'),'w').write(s)
 v=str(abs(hash(s))%10**8)
