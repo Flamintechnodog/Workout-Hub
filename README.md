@@ -34,3 +34,7 @@ After you take it, open the app and tap **Mark taken today** to keep your streak
 - `src/build_app.py` – rebuilds `index.html` from the source: `python3 src/build_app.py`
 
 Muscle groups are a general guide, not from the original videos.
+
+## 3D form views
+
+The 3D exercise views come from [TalktoFit 3D Exercises](https://github.com/cihataykas/talktofit-3d-exercises) by Mustafa Cihat Aykaş (MIT), with gym machines from [gym3d](https://github.com/devteamdrew/gym3d) (MIT) and [three.js](https://threejs.org) (MIT). Licence texts are in `3d/LICENSES.txt`. Only the 36 clips this app uses are included (`3d/data`), copied by `src/build_3d.py` from a checkout of that repository using `src/map3d.json`. The player in `3d/player.js` is the project's web player bundled with three.js. Each clip downloads the first time you open it and is then kept for offline use.
