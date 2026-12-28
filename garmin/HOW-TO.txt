@@ -1,0 +1,15 @@
+Workout Hub: Garmin workouts (Forerunner 170 Music)
+
+1. Unzip garmin-workouts.zip on a computer.
+2. Connect the watch with its USB cable.
+   Windows: it appears in File Explorer.
+   Mac: install OpenMTP (free) or Android File Transfer to see the watch's files.
+3. Open the watch's GARMIN folder, then the NewFiles folder.
+   (On some models the folder is GARMIN/Workouts. Use that if NewFiles is missing.)
+4. Copy the 8 .FIT files in. Eject the watch and unplug it.
+5. On the watch: start an activity (Strength), or open Training > Workouts.
+   The workouts are named "KB ..." and "Gym Day ...".
+   If they don't show up, restart the watch.
+
+Each step shows the move name, the target reps (the top of your range) or the work time,
+and counts down the rest. Press the lap button when you finish a set.

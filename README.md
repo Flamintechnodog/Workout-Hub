@@ -40,3 +40,7 @@ Muscle groups are a general guide, not from the original videos.
 The 3D exercise views come from [TalktoFit 3D Exercises](https://github.com/cihataykas/talktofit-3d-exercises) by Mustafa Cihat Aykaş (MIT), with gym machines from [gym3d](https://github.com/devteamdrew/gym3d) (MIT) and [three.js](https://threejs.org) (MIT). Licence texts are in `3d/LICENSES.txt`. Only the 36 clips this app uses are included (`3d/data`), copied by `src/build_3d.py` from a checkout of that repository using `src/map3d.json`. The player in `3d/player.js` is the project's web player bundled with three.js. Each clip downloads the first time you open it and is then kept for offline use.
 
 The exercise pictures on the cards (`3d/stills`) are still frames rendered from the same TalktoFit clips, at the midpoint of each rep.
+
+## Garmin workouts
+
+`garmin/` has the 8 workouts as Garmin workout files (.FIT) plus `garmin-workouts.zip` and `HOW-TO.txt`. They're made by `src/build_garmin.js` from the plan in `src/template.html`, using Garmin's FIT SDK (`@garmin/fitsdk`).
