@@ -40,6 +40,7 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .card{background:var(--card);border-radius:16px;box-shadow:inset 0 0 0 1px var(--line)}
 .tile{background:var(--surf);border-radius:10px;overflow:hidden;flex:none;display:block}
 .tile svg{display:block;width:100%;height:100%}
+.tile img.still{display:block;width:100%;height:100%;object-fit:contain}
 .mute{color:var(--mute)}
 .hint{margin:8px 0 0;color:var(--mute);font-size:13px;line-height:1.45}
 .back{border:0;background:none;padding:0;height:44px;color:var(--mute);font-size:15px;display:inline-flex;align-items:center;gap:4px}
@@ -226,6 +227,7 @@ textarea{width:100%;font:14px/1.4 ui-monospace,monospace;border:1px solid var(--
 .form{margin-top:12px;animation:rise .3s var(--ease)}
 .form .figbig{height:220px;border-radius:16px;background:var(--surf);display:flex;justify-content:center;border-bottom:3px solid var(--gold)}
 .form .figbig svg{height:100%;width:auto;max-width:100%}
+.form .figbig img.still{display:block;height:100%;width:100%;object-fit:contain;padding:12px 8px}
 .form .tip{margin:12px 0 4px;font-size:15px;line-height:1.45}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
 .timer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 16px;margin-top:16px}
@@ -294,7 +296,7 @@ const W=[
 const GROUPS=[['kb','Kettlebell days','Kettlebell','https://claude.ai/artifact/7L1vbeXLisK1SYSmSZvXRW'],['gym','Gym days','Gym','https://claude.ai/artifact/7xud5tZK2dNB6ebhsnwG2D']];
 const byId=Object.fromEntries(W.map(w=>[w.id,w]));
 const card=(w,mi)=>CARDS?.[w.id]?.moves?.[w.moves[mi][2]]||{svg:'',tip:'',main:[],also:[]};
-const fig=(w,mi)=>card(w,mi).svg||'';
+const fig=(w,mi)=>still(w,mi,1)||card(w,mi).svg||'';
 if(CARDS)for(const k in CARDS){const r=x=>x.replace(/#22272D/g,'#121826').replace(/#1A66D6/g,'#1E7A46').replace(/#8DB4EE/g,'#9CCFB0');CARDS[k].body=r(CARDS[k].body||'');for(const m of CARDS[k].moves)m.svg=r(m.svg)}
 const conv=(v,from,to)=>{v=+v;if(!from||from===to||!(v>0))return v;return to==='lb'?Math.round(v*2.20462*2)/2:Math.round(v/2.20462*2)/2};
 const $=s=>document.querySelector(s);
@@ -303,6 +305,8 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 const M3D={"kb1":["kettlebell-swing","kettlebell-row","kettlebell-floor-press","lying-straight-leg-raise","kettlebell-curl"],"kb2":["kettlebell-alternating-curtsy-lunge","kettlebell-swing","kettlebell-curl","kettlebell-halo","barbell-upright-row","dumbbell-close-grip-push-up"],"kb3":["kettlebell-halo","kettlebell-single-arm-row","kettlebell-goblet-curl","two-arm-kettlebell-military-press","kettlebell-curl"],"kb4":["kettlebell-row","double-kettlebell-clean-and-press","kettlebell-swing","kettlebell-goblet-squat","kettlebell-curl","dumbbell-seated-overhead-tricep-extension","dumbbell-pullover","kettlebell-halo","push-up"],"g1":["dumbbell-incline-bench-press","machine-chest-press","dumbbell-seated-overhead-press","dumbbell-lateral-raise","cable-rope-overhead-tricep-extension","cable-rope-pushdown"],"g2":["machine-assisted-pull-up","lat-pulldown","chest-supported-dumbbell-row","dumbbell-rear-delt-fly","dumbbell-incline-curl"],"g3":["hamstring-curl","machine-leg-extension","machine-leg-press","barbell-romanian-deadlift"],"g4":["smith-machine-incline-bench-press","lat-pulldown","machine-pec-fly","dumbbell-lateral-raise","cable-bar-curl","cable-bar-pushdown"]};
 const APX=new Set(['kb1:0','kb1:1','kb1:2','kb1:3','kb2:0','kb2:1','kb2:3','kb2:4','kb2:5','kb3:4','kb4:1','kb4:5','kb4:6','kb4:7']);
 const id3d=(w,mi)=>(M3D[w.id]||[])[mi]||null;
+const still=(w,mi,t)=>{const id=id3d(w,mi);return id?`<img class="still" src="3d/stills/${id}-${P3.sex}${t?'-t':''}.webp" alt="" decoding="async" data-fb="${w.id}:${mi}">`:''};
+document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&t.dataset.fb){const[a,b]=t.dataset.fb.split(':');t.outerHTML=card(byId[a],+b).svg||''}},true);
 let P3={on:ls.get('wt.3d',true),sex:ls.get('wt.sex','male'),player:null,canvas:null,id:null,sex0:null,cat:null,mis:null,slow:false,err:''};
 async function cat3d(){if(!P3.cat)P3.cat=fetch('3d/data/catalog.json').then(r=>r.json()).then(a=>{const o=Object.fromEntries(a.map(e=>[e.id,e]));P3.cat=o;return o}).catch(()=>{P3.cat=null;return{}});return P3.cat}
 function view3d(w,mi){
@@ -461,7 +465,7 @@ function weekStrip(){
     const lab=d.toLocaleDateString(undefined,{weekday:'narrow'}),full=d.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
     const cr=!!B.cre[dkey(d)];
     const desc=full+(w?', '+w.name+(day.length>1?' and '+(day.length-1)+' more':''):', no workout')+(cr?', creatine taken':'');
-    const inner=w?`<span class="dt ${w.g}">${w.g==='swim'?SWIMMER('#FFFFFF','#F2C230','#9DB4EE'):onFig(fig(w,0),w.g)}${day.length>1?`<em>${day.length}</em>`:''}</span>`:`<span class="dt"><b>${d.getDate()}</b></span>`;
+    const inner=w?`<span class="dt ${w.g}">${w.g==='swim'?SWIMMER('#FFFFFF','#F2C230','#9DB4EE'):onFig(card(w,0).svg||'',w.g)}${day.length>1?`<em>${day.length}</em>`:''}</span>`:`<span class="dt"><b>${d.getDate()}</b></span>`;
     h+=w?`<button class="dy${i===0?' today':''}" data-tab="hist" aria-label="${esc(desc)}"><small>${esc(lab)}</small>${inner}<i class="${cr?'c':''}"></i></button>`
         :`<div class="dy${i===0?' today':''}" aria-label="${esc(desc)}" role="img"><small>${esc(lab)}</small>${inner}<i class="${cr?'c':''}"></i></div>`;
   }
@@ -536,7 +540,7 @@ function setup(){
   if(w.mode==='circuit')h+=fieldStep('roundRest','Rest per round (sec)',p.roundRest,15);
   if(w.restNote)h+=`<p class="hint" style="margin-bottom:8px">${esc(w.restNote)}. Change it above</p>`;
   h+=`</section><div class="sec">The moves<small>${w.moves.length}</small></div><div>`;
-  w.moves.forEach((m,mi)=>{const c=card(w,mi);h+=`<div class="mv"><div class="tile">${c.svg}<span class="n">${String(mi+1).padStart(2,'0')}</span></div><div class="tx"><div class="hd"><h3>${esc(m[0])}</h3><span class="r">${esc(m[1].replace(' s','s'))}</span></div><p>${esc(c.tip)}</p>${chips(c)}</div></div>`});
+  w.moves.forEach((m,mi)=>{const c=card(w,mi);h+=`<div class="mv"><div class="tile">${fig(w,mi)}<span class="n">${String(mi+1).padStart(2,'0')}</span></div><div class="tx"><div class="hd"><h3>${esc(m[0])}</h3><span class="r">${esc(m[1].replace(' s','s'))}</span></div><p>${esc(c.tip)}</p>${chips(c)}</div></div>`});
   h+=`</div></div><div class="dock ${w.g}"><div><button class="btn wide trim" data-act="go">Start workout</button></div></div>`;
   $('#app').innerHTML=h;
 }
@@ -564,9 +568,9 @@ function run(){
   const step=S.unit==='kg'?2.5:5;
   let h=`<div class="${w.g}"><div class="bar"><button class="back" data-act="home">${IC.back}${esc(w.name)}</button><span class="count">${doneN} of ${steps.length} sets</span></div>`;
   h+=`<div class="prog" aria-hidden="true"><i style="transform:scaleX(${(doneN/steps.length).toFixed(3)})"></i></div>`;
-  h+=`<button class="exh" data-act="form" aria-expanded="${open}" aria-controls="form"><span class="tx"><span class="num">${String(st.mi+1).padStart(2,'0')}<small>/${String(w.moves.length).padStart(2,'0')}</small></span><h2>${esc(m[0])}</h2><span class="sub">${unitWord} ${st.s} of ${c.rounds} \u00b7 ${tgt}</span><span class="ftog">${open?'Hide form':'Show form'}${IC.down}</span></span>${open?'':`<span class="tile">${cd.svg}</span>`}</button>`;
+  h+=`<button class="exh" data-act="form" aria-expanded="${open}" aria-controls="form"><span class="tx"><span class="num">${String(st.mi+1).padStart(2,'0')}<small>/${String(w.moves.length).padStart(2,'0')}</small></span><h2>${esc(m[0])}</h2><span class="sub">${unitWord} ${st.s} of ${c.rounds} \u00b7 ${tgt}</span><span class="ftog">${open?'Hide form':'Show form'}${IC.down}</span></span>${open?'':`<span class="tile">${fig(w,st.mi)}</span>`}</button>`;
   if(open){const has3=!!id3d(w,st.mi),on3=has3&&P3.on;
-    h+=`<div class="form" id="form">${has3?`<div class="ftabs seg" role="group" aria-label="Form view"><button type="button" data-v3="0" aria-pressed="${!on3}">Form card</button><button type="button" data-v3="1" aria-pressed="${on3}">3D</button></div>`:''}${on3?view3d(w,st.mi):`<div class="figbig">${cd.svg}</div>`}<p class="tip">${esc(cd.tip)}</p>${chips(cd)}</div>`}
+    h+=`<div class="form" id="form">${has3?`<div class="ftabs seg" role="group" aria-label="Form view"><button type="button" data-v3="0" aria-pressed="${!on3}">Form card</button><button type="button" data-v3="1" aria-pressed="${on3}">3D</button></div>`:''}${on3?view3d(w,st.mi):`<div class="figbig">${still(w,st.mi)||cd.svg}</div>`}<p class="tip">${esc(cd.tip)}</p>${chips(cd)}</div>`}
   if(c.work){const pw=c.paused&&c.paused.kind==='work',left=c.workEnd?(c.workEnd-Date.now())/1000:pw?c.paused.left/1000:c.work;
     const inRest=c.auto&&(c.restEnd||(c.paused&&c.paused.kind==='rest'));
     const note=c.workEnd?'Logs itself when the timer ends':pw?'Paused':inRest?'Starts after the rest':'Tap Start to run the whole circuit';
