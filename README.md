@@ -37,10 +37,15 @@ Muscle groups are a general guide, not from the original videos.
 
 ## 3D form views
 
-The 3D exercise views come from [TalktoFit 3D Exercises](https://github.com/cihataykas/talktofit-3d-exercises) by Mustafa Cihat Aykaş (MIT), with gym machines from [gym3d](https://github.com/devteamdrew/gym3d) (MIT) and [three.js](https://threejs.org) (MIT). Licence texts are in `3d/LICENSES.txt`. Only the 36 clips this app uses are included (`3d/data`), copied by `src/build_3d.py` from a checkout of that repository using `src/map3d.json`. The player in `3d/player.js` is the project's web player bundled with three.js. Each clip downloads the first time you open it and is then kept for offline use.
+The 3D exercise views come from [TalktoFit 3D Exercises](https://github.com/cihataykas/talktofit-3d-exercises) by Mustafa Cihat Aykaş (MIT), with gym machines from [gym3d](https://github.com/devteamdrew/gym3d) (MIT) and [three.js](https://threejs.org) (MIT). Licence texts are in `3d/LICENSES.txt`. The whole library of 680 exercises is in `3d/data`, copied by `src/build_lib.py` from a checkout of that repository. The script also tags each exercise with its equipment for the Exercises tab and makes the list thumbnails in `3d/thumbs`. `src/map3d.json` says which library exercise goes with each move in your plan. The player in `3d/player.js` is the project's web player bundled with three.js. Each clip downloads the first time you open it and is then kept for offline use.
 
 The exercise pictures on the cards (`3d/stills`) are still frames rendered from the same TalktoFit clips, at the midpoint of each rep.
 
 ## Garmin workouts
 
 `garmin/` has the 8 workouts as Garmin workout files (.FIT) plus `garmin-workouts.zip` and `HOW-TO.txt`. They're made by `src/build_garmin.js` from the plan in `src/template.html`, using Garmin's FIT SDK (`@garmin/fitsdk`).
+
+
+## Exercises tab
+
+Search all 680 exercises by name or muscle, filter by equipment, and open any of them in 3D with its common mistakes. Moves from your plan are listed first. The tab is in the GitHub Pages app only; the Claude version doesn't carry the full library.

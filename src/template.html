@@ -81,6 +81,23 @@ button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{o
 .v3mis button[data-mis=""][aria-pressed=true]{background:var(--ac);border-color:var(--ac)}
 .v3hint{margin:0;padding:8px 12px 12px;font-size:12px;color:var(--mute);display:flex;gap:4px;flex-wrap:wrap;align-items:center}
 .v3cr{margin-left:auto}.v3cr a{color:var(--mute)}
+.lsearch{position:relative;margin:0 0 12px}
+.lsearch svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.lsearch input{width:100%;height:48px;border-radius:12px;border:1px solid var(--line2);background:var(--card);padding:0 14px 0 42px;font:400 16px Inter,sans-serif;color:var(--ink);-webkit-appearance:none;appearance:none}
+.lsearch input:focus{outline:2px solid var(--ac);outline-offset:1px;border-color:transparent}
+.leq{display:flex;gap:6px;overflow-x:auto;margin:0 -20px 8px;padding:0 20px 4px;scrollbar-width:none}
+.leq::-webkit-scrollbar{display:none}
+.leq button{flex:none;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:var(--card);font-size:14px;color:var(--ink2)}
+.leq button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#fff}
+.lcount{margin:8px 0 4px;font-size:13px;color:var(--mute)}
+.lrow{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--ink)}
+.lrow .tile{width:56px;height:56px}
+.lrow .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.lrow b{font:600 18px/1.15 'Barlow Condensed',sans-serif}
+.lrow small{font-size:13px;color:var(--mute)}
+.lrow .ld{flex:none;font-size:12px;color:var(--ac);font-weight:600}
+#libres .btn.ghost{width:100%;margin:16px 0 0}
+.lbk{margin:0 0 12px}
 .lnk{border:0;background:none;padding:0;color:var(--ac);font:inherit;font-weight:600}
 .wkstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:20px}
 .dy{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;color:inherit;font:inherit}
@@ -118,7 +135,8 @@ button.dy:active .dt{transform:scale(.97)}
 .wrow small{font-size:13px;color:var(--mute)}
 .wrow .ld{flex:none;font-size:13px;color:var(--mute);text-align:right}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:4;background:rgba(255,255,255,.96);-webkit-backdrop-filter:saturate(1.2) blur(12px);backdrop-filter:saturate(1.2) blur(12px);border-top:1px solid var(--line);padding:0 0 env(safe-area-inset-bottom)}
-.tabbar div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.tabbar div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabbar.t4 div{grid-template-columns:repeat(4,minmax(0,1fr))}
 .tabbar button{border:0;background:none;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--mute)}
 .tabbar button[aria-pressed=true]{color:var(--grn)}
 .tabbar button.sw[aria-pressed=true]{color:var(--sea)}
@@ -300,30 +318,78 @@ const M3D={"kb1":["kettlebell-swing","kettlebell-row","kettlebell-floor-press","
 const APX=new Set(['kb1:0','kb1:1','kb1:2','kb1:3','kb2:0','kb2:1','kb2:3','kb2:4','kb2:5','kb3:4','kb4:1','kb4:5','kb4:6','kb4:7']);
 const id3d=(w,mi)=>(M3D[w.id]||[])[mi]||null;
 const still=(w,mi,t)=>{const id=id3d(w,mi);return id?`<img class="still" src="3d/stills/${id}-${P3.sex}${t?'-t':''}.webp" alt="" decoding="async" data-fb="${w.id}:${mi}">`:''};
-document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&t.dataset.fb){const[a,b]=t.dataset.fb.split(':');t.outerHTML=card(byId[a],+b).svg||''}},true);
+document.addEventListener('error',e=>{const t=e.target;if(t.tagName==='IMG'&&t.dataset.th){t.remove();return}if(t.tagName==='IMG'&&t.dataset.fb){const[a,b]=t.dataset.fb.split(':');t.outerHTML=card(byId[a],+b).svg||''}},true);
 let P3={on:ls.get('wt.3d',true),sex:ls.get('wt.sex','male'),player:null,canvas:null,id:null,sex0:null,cat:null,mis:null,slow:false,err:''};
 async function cat3d(){if(!P3.cat)P3.cat=fetch('3d/data/catalog.json').then(r=>r.json()).then(a=>{const o=Object.fromEntries(a.map(e=>[e.id,e]));P3.cat=o;return o}).catch(()=>{P3.cat=null;return{}});return P3.cat}
-function view3d(w,mi){
-  const id=id3d(w,mi);if(!id)return'';
+function view3d(w,mi){const id=id3d(w,mi);return id?view3dId(id,APX.has(w.id+':'+mi)?'Closest match in 3D':''):''}
+function view3dId(id,note){
   const e=P3.cat&&!(P3.cat instanceof Promise)?P3.cat[id]:null;
   const mis=e?e.mistakes||[]:[];
   return `<div class="v3d"><div id="slot3d" class="slot3d"><p class="v3msg" id="v3msg">${P3.err?esc(P3.err):'Loading 3D\u2026'}</p></div>
-<div class="v3bar"><span class="v3nm">${e?esc(e.name):''}${APX.has(w.id+':'+mi)?'<small>Closest match in 3D</small>':''}</span><span class="seg" role="group" aria-label="Body">${[['male','Male'],['female','Female']].map(([k,l])=>`<button type="button" data-sex="${k}" aria-pressed="${P3.sex===k}">${l}</button>`).join('')}</span></div>
+<div class="v3bar"><span class="v3nm">${e?esc(e.name):''}${note?`<small>${esc(note)}</small>`:''}</span><span class="seg" role="group" aria-label="Body">${[['male','Male'],['female','Female']].map(([k,l])=>`<button type="button" data-sex="${k}" aria-pressed="${P3.sex===k}">${l}</button>`).join('')}</span></div>
 ${mis.length?`<div class="v3mis" role="group" aria-label="Form"><button type="button" data-mis="" aria-pressed="${!P3.mis}">Good form</button>${mis.map(m=>`<button type="button" data-mis="${esc(m.id)}" aria-pressed="${P3.mis===m.id}">${esc(m.label)}</button>`).join('')}</div>`:''}
 <p class="v3hint">Drag to turn the body \u00b7 <button type="button" class="lnk" data-act="slow">${P3.slow?'Normal speed':'Slow down'}</button><span class="v3cr">3D by <a href="https://github.com/cihataykas/talktofit-3d-exercises" target="_blank" rel="noopener">TalktoFit</a>, MIT</span></p></div>`;
 }
 let mod3d=null;
+/* ---------- exercise library ---------- */
+const EQ=[['all','All'],['body','Bodyweight'],['db','Dumbbell'],['kb','Kettlebell'],['bb','Barbell'],['cable','Cable'],['mach','Machine'],['band','Band'],['susp','Suspension'],['other','Cardio & other']];
+const eqOf=e=>e.eq||'other';
+const INPLAN={};for(const w of W)(M3D[w.id]||[]).forEach((id,mi)=>{(INPLAN[id]=INPLAN[id]||[]).push(w.name)});
+function libList(){
+  const cat=P3.cat;if(!cat||cat instanceof Promise)return[];
+  const q=S.lib.q.trim().toLowerCase(),words=q.split(/\s+/).filter(Boolean);
+  const out=[];
+  for(const e of Object.values(cat)){
+    if(S.lib.eq!=='all'&&eqOf(e)!==S.lib.eq)continue;
+    if(!words.length){out.push([INPLAN[e.id]?1:0,e]);continue}
+    const nm=e.name.toLowerCase(),mus=e.muscles.map(m=>m.name.toLowerCase()).join(' ');let sc=0,ok=true;
+    for(const w of words){const wn=w.replace(/s$/,'');if(nm.startsWith(w))sc+=4;else if(new RegExp('\\b'+wn.replace(/[^a-z0-9]/g,'')).test(nm))sc+=3;else if(nm.includes(wn))sc+=2;else if(mus.includes(wn))sc+=1;else{ok=false;break}}
+    if(ok)out.push([sc,e]);
+  }
+  out.sort((a,b)=>b[0]-a[0]||a[1].name.localeCompare(b[1].name));
+  return out.map(x=>x[1]);
+}
+function libResults(){
+  const cat=P3.cat;if(!cat||cat instanceof Promise)return`<p class="hint">Loading exercises\u2026</p>`;
+  const all=libList(),show=all.slice(0,S.lib.n);
+  if(!all.length)return`<p class="hint">No exercises match. Try a muscle, like \u201cglutes\u201d, or fewer words</p>`;
+  let h=`<p class="lcount">${all.length} ${all.length===1?'exercise':'exercises'}</p>`;
+  for(const e of show){const main=e.muscles.filter(m=>m.share>=0.6).map(m=>m.name).slice(0,3).join(', ')||e.muscles[0]?.name||'';
+    h+=`<button class="lrow" data-ex="${esc(e.id)}"><span class="tile"><img class="still" src="3d/thumbs/${esc(e.id)}.webp" alt="" loading="lazy" decoding="async" data-th="1"></span><span class="tx"><b>${esc(e.name)}</b><small>${esc(main)}</small></span>${INPLAN[e.id]?'<span class="ld">In your plan</span>':''}</button>`}
+  if(all.length>show.length)h+=`<button class="btn ghost" data-act="libmore">Show more</button>`;
+  return h;
+}
+function libTab(){
+  if(!P3.cat)cat3d().then(()=>{if(S.view==='home'&&S.tab==='lib')render()});
+  const cat=P3.cat&&!(P3.cat instanceof Promise)?P3.cat:null;
+  if(S.lib.sel){
+    const e=cat&&cat[S.lib.sel];
+    let h=`<button class="back lbk" data-act="libback">${IC.back} All exercises</button>`;
+    if(!e)return h+`<p class="hint">Loading\u2026</p>`;
+    const inp=INPLAN[e.id];
+    h+=view3dId(e.id,inp?'In your plan: '+[...new Set(inp)].join(', '):'');
+    h+=`<div class="sec">Muscles worked</div>`+chips({main:e.muscles.filter(m=>m.share>=0.6).map(m=>m.name),also:e.muscles.filter(m=>m.share<0.6).map(m=>m.name)});
+    if((e.mistakes||[]).length)h+=`<p class="hint">Tap a mistake above to see it next to good form</p>`;
+    return h;
+  }
+  const n=cat?Object.keys(cat).length:680;
+  let h=`<div class="lsearch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="libq" placeholder="Search ${n} exercises or a muscle" value="${esc(S.lib.q)}" autocomplete="off" enterkeyhint="search" aria-label="Search exercises"></div>`;
+  h+=`<div class="leq" role="group" aria-label="Equipment">${EQ.map(([k,l])=>`<button type="button" data-eq="${k}" aria-pressed="${S.lib.eq===k}">${l}</button>`).join('')}</div>`;
+  h+=`<div id="libres">${libResults()}</div>`;
+  return h;
+}
 async function sync3d(){
   const slot=$('#slot3d');
   if(!slot){if(P3.player)P3.player.pause();return}
-  const c=S.cur,w=c&&byId[c.wid],st=c&&stepsFor(c)[c.i],id=w&&id3d(w,st.mi);if(!id)return;
+  const lib=S.view==='home'&&S.tab==='lib'&&S.lib.sel;
+  const c=S.cur,w=!lib&&c&&byId[c.wid],st=w&&stepsFor(c)[c.i],id=lib?S.lib.sel:w&&id3d(w,st.mi);if(!id)return;
   try{
     const needCat=!P3.cat||P3.cat instanceof Promise;const cat=await cat3d();if(needCat&&$('#slot3d')&&cat[id]){const r=$('#in-reps')?.value,wv=$('#in-wt')?.value;render();if(r!=null&&$('#in-reps'))$('#in-reps').value=r;if(wv!=null&&$('#in-wt'))$('#in-wt').value=wv;return}
     if(!mod3d)mod3d=import('./3d/player.js');const {ExercisePlayer}=await mod3d;
     if(!P3.canvas){P3.canvas=document.createElement('canvas');P3.canvas.className='c3d';P3.canvas.setAttribute('aria-label','3D form of the exercise. Drag to turn it')}
     const s2=$('#slot3d');if(!s2)return;
     if(P3.canvas.parentNode!==s2){s2.appendChild(P3.canvas)}
-    const acc=w.g==='kb'?0xC4520C:0x1E7A46;
+    const acc=w&&w.g==='kb'?0xC4520C:0x1E7A46;
     if(!P3.player)P3.player=new ExercisePlayer(P3.canvas,{data:'3d/data',accent:acc,background:null});
     else P3.player.setColors(acc,null);
     if(P3.id!==id||P3.sex0!==P3.sex){
@@ -340,7 +406,7 @@ next:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="curren
 down:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
 check:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M20 6L9 17l-5-5"/></svg>'};
 
-let S={view:'home',tab:'plan',cur:null,setup:null,lastDone:null,unit:ls.get('wt.unit','kg')};
+let S={lib:{q:'',eq:'all',sel:null,n:40,y:0},view:'home',tab:'plan',cur:null,setup:null,lastDone:null,unit:ls.get('wt.unit','kg')};
 let sessions=ls.get('wt.sessions',{});
 let B=Object.assign({weights:{},cre:{},ctime:'08:00'},ls.get('wt.body',{}));
 const saveB=()=>ls.set('wt.body',B);
@@ -480,12 +546,13 @@ function render(){
   saveCur();sync3d();
 }
 function tabbar(){
-  const T=[['plan','Plan','<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'],['swim','Swim','<path d="M2 7c1.5 0 2-1 3.5-1S7.5 7 9 7s2-1 3.5-1S14.5 7 16 7s2-1 3.5-1S21.5 7 22 7M2 12c1.5 0 2-1 3.5-1s2 1 3.5 1 2-1 3.5-1 2 1 3.5 1 2-1 3.5-1 2 1 3 1M2 17c1.5 0 2-1 3.5-1s2 1 3.5 1 2-1 3.5-1 2 1 3.5 1 2-1 3.5-1 2 1 3 1"/>'],['hist','History','<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>'],['body','Body','<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>']];
-  return `<nav class="tabbar" aria-label="Sections"><div>${T.map(([k,l,p])=>`<button data-tab="${k}" class="${k==='swim'?'sw':''}" aria-pressed="${S.tab===k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${l}</button>`).join('')}</div></nav>`;
+  const T=[['plan','Plan','<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'],['swim','Swim','<path d="M2 7c1.5 0 2-1 3.5-1S7.5 7 9 7s2-1 3.5-1S14.5 7 16 7s2-1 3.5-1S21.5 7 22 7M2 12c1.5 0 2-1 3.5-1s2 1 3.5 1 2-1 3.5-1 2 1 3.5 1 2-1 3.5-1 2 1 3 1M2 17c1.5 0 2-1 3.5-1s2 1 3.5 1 2-1 3.5-1 2 1 3.5 1 2-1 3.5-1 2 1 3 1"/>'],['lib','Exercises','<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'],['hist','History','<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>'],['body','Body','<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>']];
+  if(window.claude)T.splice(2,1);
+  return `<nav class="tabbar ${window.claude?'t4':''}" aria-label="Sections"><div>${T.map(([k,l,p])=>`<button data-tab="${k}" class="${k==='swim'?'sw':''}" aria-pressed="${S.tab===k}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>${l}</button>`).join('')}</div></nav>`;
 }
 function home(){
   const c=S.cur,all=list();
-  const title={plan:'Workouts',swim:'Swimming',hist:'History',body:'Body'}[S.tab];
+  const title={plan:'Workouts',swim:'Swimming',lib:'Exercises',hist:'History',body:'Body'}[S.tab];
   let h=`<div class="top"><div><small>${esc(new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'}))}</small><h1>${title}</h1></div></div>`;
   if(S.tab==='plan'){
     const wc=weekCount();
@@ -514,8 +581,9 @@ function home(){
     }
     h+=`<div class="sec">Backup</div><section class="card panel"><p class="hint" style="margin:0">Copies your workouts, body weight and creatine log. Paste it into Restore on another phone or app</p><div class="row" style="margin-top:12px;gap:8px"><button class="btn ghost sm" data-act="copy">Copy backup</button><button class="btn ghost sm" data-act="restore">Restore</button></div><div id="rs" hidden style="margin-top:12px"><label for="rsx" class="hint" style="display:block;margin:0 0 8px">Paste a backup here</label><textarea id="rsx" rows="4"></textarea><button class="btn wide" data-act="restorego" style="margin-top:8px">Add these workouts</button></div><p class="hint" id="bmsg" aria-live="polite"></p></section>`;
   }else if(S.tab==='swim')h+=swimTab();
+  else if(S.tab==='lib')h+=libTab();
   else h+=bodyTab();
-  h+=`<p class="note">${S.tab==='swim'?'':'Muscle groups are a general guide, not from the original videos. '}${esc(syncMsg)}</p>`;
+  h+=`<p class="note">${S.tab==='swim'||S.tab==='lib'?'':'Muscle groups are a general guide, not from the original videos. '}${esc(syncMsg)}</p>`;
   $('#app').innerHTML=h+tabbar();
   if(S.tab==='swim')startSwTick();
 }
@@ -662,7 +730,9 @@ function finish(){
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,a');if(!b)return;
   const d=b.dataset,c=S.cur;
-  if(d.tab){S.tab=d.tab;render();scrollTo(0,0);return}
+  if(d.tab){if(d.tab==='lib'&&S.tab==='lib'&&S.view==='home'&&S.lib.sel){S.lib.sel=null}S.tab=d.tab;S.view='home';render();scrollTo(0,0);return}
+  if(d.ex){S.lib.y=scrollY;S.lib.sel=d.ex;P3.mis=null;render();scrollTo(0,0);return}
+  if(d.eq){S.lib.eq=d.eq;S.lib.n=40;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#libres').innerHTML=libResults();return}
   if(d.v3!=null&&S.view==='run'){const r=$('#in-reps')?.value,wv=$('#in-wt')?.value;P3.on=d.v3==='1';ls.set('wt.3d',P3.on);render();if(r!=null)$('#in-reps').value=r;if(wv!=null)$('#in-wt').value=wv;return}
   if(d.sex){if(P3.sex===d.sex)return;P3.sex=d.sex;ls.set('wt.sex',d.sex);b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));const m=$('#v3msg');if(m){m.hidden=false;m.textContent='Loading 3D\u2026'}document.querySelectorAll('.v3mis button').forEach((x,j)=>x.setAttribute('aria-pressed',j===0));sync3d();return}
   if(d.mis!=null&&P3.player&&P3.cat&&!(P3.cat instanceof Promise)){const e=P3.cat[P3.id],m=e&&(e.mistakes||[]).find(x=>x.id===d.mis);P3.mis=m?m.id:null;P3.player.compare(m?{id:m.id,region:m.region}:null);b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
@@ -688,6 +758,8 @@ document.addEventListener('click',e=>{
     case 'restorego':{let n=0;try{const raw=JSON.parse($('#rsx').value),arr=Array.isArray(raw)?raw:(raw&&raw.sessions)||[];if(raw&&raw.body&&typeof raw.body==='object'){const bb=raw.body;if(bb.weights&&typeof bb.weights==='object')for(const k in bb.weights){const w=bb.weights[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&w&&+w.v>0)B.weights[k]={v:+w.v,u:w.u==='lb'?'lb':'kg'}}if(bb.cre&&typeof bb.cre==='object')for(const k in bb.cre)if(/^\d{4}-\d\d-\d\d$/.test(k))B.cre[k]=String(bb.cre[k]).slice(0,5);saveB()}for(const x of arr)if(x&&typeof x.id==='string'&&(byId[x.wid]||(x.wid==='swim'&&+x.dist>0))&&+x.start&&Array.isArray(x.sets)){if(!sessions[x.id])n++;sessions[x.id]=x;putRemote(x)}ls.set('wt.sessions',sessions);render();$('#bmsg').textContent=n?'Added '+n+' workouts':'Nothing new to add'}catch(x){$('#bmsg').textContent='That doesn\u2019t look like a backup. Copy it again and paste the whole text'}break}
     case 'hist':S.view='home';S.tab='hist';render();break;
     case 'resume':S.view='run';render();break;
+    case 'libback':{const y=S.lib.y;S.lib.sel=null;P3.mis=null;render();requestAnimationFrame(()=>scrollTo(0,y));break}
+    case 'libmore':S.lib.n+=40;$('#libres').innerHTML=libResults();break;
     case 'go':unlockAudio();go();break;
     case 'form':{const mi=stepsFor(c)[c.i].mi,r=$('#in-reps')?.value,wv=$('#in-wt').value;c.open=c.open||[];c.open=c.open.includes(mi)?c.open.filter(x=>x!==mi):[...c.open,mi];render();if(r!=null)$('#in-reps').value=r;$('#in-wt').value=wv;break}
     case 'log':unlockAudio();logSet();break;
@@ -706,7 +778,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{if(e.target.id!=='wform')return;e.preventDefault();const v=parseFloat($('#wv').value),k=$('#wd').value||dkey();if(!(v>0))return $('#wv').focus();B.weights[k]={v:Math.round(v*10)/10,u:S.unit};saveB();render()});
 document.addEventListener('change',e=>{if(e.target.id==='ctime'&&e.target.value){B.ctime=e.target.value;saveB()}});
-document.addEventListener('input',e=>{const f=e.target.dataset.sf;if(f){SF[f]=e.target.value;if(f==='dist'){const P=POOLS[SF.pool]||POOLS['25m'],lab=e.target.closest('.box')?.querySelector('label span:last-child');if(lab&&SF.pool!=='open'){const n=Math.round((+SF.dist||0)/P[0]*10)/10;lab.textContent=SF.dist?n+(n===1?' length':' lengths'):''}}swPace();return}const k=e.target.dataset.k;if(k&&S.setup){S.setup[k]=+e.target.value||0;saveCur()}});
+document.addEventListener('input',e=>{if(e.target.id==='libq'){S.lib.q=e.target.value;S.lib.n=40;$('#libres').innerHTML=libResults();return}const f=e.target.dataset.sf;if(f){SF[f]=e.target.value;if(f==='dist'){const P=POOLS[SF.pool]||POOLS['25m'],lab=e.target.closest('.box')?.querySelector('label span:last-child');if(lab&&SF.pool!=='open'){const n=Math.round((+SF.dist||0)/P[0]*10)/10;lab.textContent=SF.dist?n+(n===1?' length':' lengths'):''}}swPace();return}const k=e.target.dataset.k;if(k&&S.setup){S.setup[k]=+e.target.value||0;saveCur()}});
 document.addEventListener('focusin',e=>{if(e.target.type==='number')setTimeout(()=>{try{e.target.select()}catch(x){}},0)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.view==='run'&&S.cur&&(S.cur.restEnd||S.cur.workEnd))startTick()});
 
@@ -718,7 +790,7 @@ async function delRemote(id){if(!db||!uid)return;try{await db.doc('data/users/'+
 function boot(data){
   S.cur=data?.cur??ls.get('wt.cur',null);
   const v=data?.v??ls.get('wt.view',null);
-  if(v){S.setup=v.setup;S.tab=v.tab||'plan';S.view=(v.view==='run'&&!S.cur)||(v.view==='setup'&&!S.setup)?'home':v.view}
+  if(v){S.setup=v.setup;S.tab=v.tab==='lib'&&window.claude?'plan':v.tab||'plan';S.view=(v.view==='run'&&!S.cur)||(v.view==='setup'&&!S.setup)?'home':v.view}
   render();
   window.claude?.hot?.snapshot?.(()=>({cur:S.cur,v:{view:S.view==='done'?'home':S.view,setup:S.setup,tab:S.tab}}));
   connect();
